@@ -14,23 +14,26 @@ final class TimerViewModel: ObservableObject {
 
     init(
         engine: EggTimerEngine? = nil,
-        store: TimerStateStoring = UserDefaultsTimerStore(),
-        notifications: NotificationScheduling = LocalNotificationManager(),
-        feedback: FeedbackProviding = FeedbackManager()
+        store: TimerStateStoring? = nil,
+        notifications: NotificationScheduling? = nil,
+        feedback: FeedbackProviding? = nil
     ) {
-        self.store = store
-        self.notifications = notifications
-        self.feedback = feedback
+        let resolvedStore = store ?? UserDefaultsTimerStore()
+        let resolvedNotifications = notifications ?? LocalNotificationManager()
+        let resolvedFeedback = feedback ?? FeedbackManager()
+        self.store = resolvedStore
+        self.notifications = resolvedNotifications
+        self.feedback = resolvedFeedback
 
-        var initialEngine = engine ?? store.load() ?? EggTimerEngine()
+        var initialEngine = engine ?? resolvedStore.load() ?? EggTimerEngine()
         let now = Date()
         let launchEvent = initialEngine.tick(now: now)
         self.engine = initialEngine
         self.snapshot = initialEngine.snapshot(at: now)
 
         if launchEvent != .none {
-            store.save(initialEngine)
-            notifications.cancelPending()
+            resolvedStore.save(initialEngine)
+            resolvedNotifications.cancelPending()
         } else if initialEngine.status == .running {
             startTicker()
             scheduleNotificationForCurrentDeadline()
