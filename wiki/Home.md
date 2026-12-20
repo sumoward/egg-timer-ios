@@ -1,10 +1,10 @@
-# Egg Timer — iOS
+# egg, exactly. — iOS
 
-Planned iOS variant of my egg timer series. This repository is a placeholder: no code has been written yet.
+Native Swift and SwiftUI iOS variant of my *egg, exactly.* series.
 
 ## Status
 
-Planned — this repository is a placeholder with standard scaffolding only. No code yet.
+Implemented with a pure-Swift `EggTimerCore` package, `XCTest` suite, SwiftUI iOS 17+ app target, XcodeGen project spec, and macOS GitHub Actions CI. Build from source in Xcode on macOS (not distributed on the App Store).
 
 ## Pages
 
