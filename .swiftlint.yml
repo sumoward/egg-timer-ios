@@ -1,0 +1,33 @@
+included:
+  - Sources
+  - Tests
+  - App
+
+excluded:
+  - .build
+  - DerivedData
+  - EggTimer.xcodeproj
+
+disabled_rules:
+  - trailing_comma
+  - multiple_closures_with_trailing_closure
+
+line_length:
+  warning: 120
+  error: 140
+
+type_body_length:
+  warning: 250
+  error: 400
+
+function_body_length:
+  warning: 60
+  error: 100
+
+identifier_name:
+  min_length:
+    warning: 2
+  excluded:
+    - id
+    - x
+    - y
