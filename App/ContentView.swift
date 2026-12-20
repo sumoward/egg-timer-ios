@@ -15,9 +15,21 @@ struct ContentView: View {
             ScrollView {
                 VStack(spacing: 24) {
                     headerSection
-                    presetSection
+                    PresetPickerView(
+                        selectedPreset: snapshot.preset,
+                        isDisabled: snapshot.isActive,
+                        onSelect: viewModel.selectPreset
+                    )
                     timerCard
-                    controlsSection
+                    TimerControlsView(
+                        status: snapshot.status,
+                        phase: snapshot.phase,
+                        onStartCooking: viewModel.startCooking,
+                        onPause: viewModel.pause,
+                        onResume: viewModel.resume,
+                        onStartIceBath: viewModel.startIceBath,
+                        onReset: viewModel.reset
+                    )
 
                     if viewModel.notificationPermissionDenied {
                         notificationNotice
@@ -42,58 +54,6 @@ struct ContentView: View {
                 .foregroundStyle(EggTheme.secondaryText)
                 .multilineTextAlignment(.center)
         }
-    }
-
-    private var presetSection: some View {
-        HStack(spacing: 10) {
-            ForEach(EggPreset.allCases) { preset in
-                presetButton(for: preset)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Egg doneness presets")
-    }
-
-    private func presetButton(for preset: EggPreset) -> some View {
-        let isSelected = snapshot.preset == preset
-        let isDisabled = snapshot.isActive
-
-        return Button {
-            viewModel.selectPreset(preset)
-        } label: {
-            VStack(spacing: 4) {
-                Text(preset.title)
-                    .font(.headline)
-                    .foregroundStyle(isSelected ? Color.white : EggTheme.primaryText)
-
-                Text("\(preset.durationMinutes) min")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.95) : EggTheme.yolkAccent)
-
-                Text(preset.subtitle)
-                    .font(.caption)
-                    .foregroundStyle(isSelected ? Color.white.opacity(0.9) : EggTheme.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, minHeight: 88)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isSelected ? EggTheme.yolkAccent : EggTheme.cardBackground)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(isSelected ? EggTheme.yolkAccent : EggTheme.cardBorder, lineWidth: 1.5)
-            )
-        }
-        .buttonStyle(.plain)
-        .disabled(isDisabled)
-        .opacity(isDisabled && !isSelected ? 0.55 : 1)
-        .accessibilityLabel("\(preset.title), \(preset.durationMinutes) minutes, \(preset.subtitle)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
     private var timerCard: some View {
@@ -188,15 +148,89 @@ struct ContentView: View {
         }
     }
 
-    @ViewBuilder
-    private var controlsSection: some View {
-        switch snapshot.status {
+    private var notificationNotice: some View {
+        Text("Notifications are off in iOS Settings. Background alerts will not chime until enabled.")
+            .font(.footnote)
+            .foregroundStyle(EggTheme.secondaryText)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 12)
+    }
+}
+
+private struct PresetPickerView: View {
+    let selectedPreset: EggPreset
+    let isDisabled: Bool
+    let onSelect: (EggPreset) -> Void
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach(EggPreset.allCases) { preset in
+                presetButton(for: preset)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Egg doneness presets")
+    }
+
+    private func presetButton(for preset: EggPreset) -> some View {
+        let isSelected = selectedPreset == preset
+
+        return Button {
+            onSelect(preset)
+        } label: {
+            VStack(spacing: 4) {
+                Text(preset.title)
+                    .font(.headline)
+                    .foregroundStyle(isSelected ? Color.white : EggTheme.primaryText)
+
+                Text("\(preset.durationMinutes) min")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.95) : EggTheme.yolkAccent)
+
+                Text(preset.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(isSelected ? Color.white.opacity(0.9) : EggTheme.secondaryText)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity, minHeight: 88)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(isSelected ? EggTheme.yolkAccent : EggTheme.cardBackground)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(isSelected ? EggTheme.yolkAccent : EggTheme.cardBorder, lineWidth: 1.5)
+            )
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .opacity(isDisabled && !isSelected ? 0.55 : 1)
+        .accessibilityLabel("\(preset.title), \(preset.durationMinutes) minutes, \(preset.subtitle)")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+private struct TimerControlsView: View {
+    let status: EggTimerStatus
+    let phase: EggTimerPhase
+    let onStartCooking: () -> Void
+    let onPause: () -> Void
+    let onResume: () -> Void
+    let onStartIceBath: () -> Void
+    let onReset: () -> Void
+
+    var body: some View {
+        switch status {
         case .idle:
             primaryButton(
                 title: "Start cooking",
                 systemImage: "play.fill",
                 color: EggTheme.yolkAccent,
-                action: viewModel.startCooking
+                action: onStartCooking
             )
 
         case .running:
@@ -204,10 +238,10 @@ struct ContentView: View {
                 primaryButton(
                     title: "Pause",
                     systemImage: "pause.fill",
-                    color: snapshot.phase == .iceBath ? EggTheme.iceAccent : EggTheme.yolkAccent,
-                    action: viewModel.pause
+                    color: phase == .iceBath ? EggTheme.iceAccent : EggTheme.yolkAccent,
+                    action: onPause
                 )
-                secondaryButton(title: "Reset", action: viewModel.reset)
+                secondaryButton(title: "Reset", action: onReset)
             }
 
         case .paused:
@@ -215,10 +249,10 @@ struct ContentView: View {
                 primaryButton(
                     title: "Resume",
                     systemImage: "play.fill",
-                    color: snapshot.phase == .iceBath ? EggTheme.iceAccent : EggTheme.yolkAccent,
-                    action: viewModel.resume
+                    color: phase == .iceBath ? EggTheme.iceAccent : EggTheme.yolkAccent,
+                    action: onResume
                 )
-                secondaryButton(title: "Reset", action: viewModel.reset)
+                secondaryButton(title: "Reset", action: onReset)
             }
 
         case .cookingComplete:
@@ -227,9 +261,9 @@ struct ContentView: View {
                     title: "Start 2-min ice bath",
                     systemImage: "snowflake",
                     color: EggTheme.iceAccent,
-                    action: viewModel.startIceBath
+                    action: onStartIceBath
                 )
-                secondaryButton(title: "Skip ice bath & reset", action: viewModel.reset)
+                secondaryButton(title: "Skip ice bath & reset", action: onReset)
             }
 
         case .allDone:
@@ -237,7 +271,7 @@ struct ContentView: View {
                 title: "Cook another egg",
                 systemImage: "arrow.counterclockwise",
                 color: EggTheme.doneAccent,
-                action: viewModel.reset
+                action: onReset
             )
         }
     }
@@ -280,13 +314,5 @@ struct ContentView: View {
                 )
         }
         .buttonStyle(.plain)
-    }
-
-    private var notificationNotice: some View {
-        Text("Notifications are off in iOS Settings. Background alerts will not chime until enabled.")
-            .font(.footnote)
-            .foregroundStyle(EggTheme.secondaryText)
-            .multilineTextAlignment(.center)
-            .padding(.horizontal, 12)
     }
 }
