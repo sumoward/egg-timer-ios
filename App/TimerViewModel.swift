@@ -33,6 +33,7 @@ final class TimerViewModel: ObservableObject {
             notifications.cancelPending()
         } else if initialEngine.status == .running {
             startTicker()
+            scheduleNotificationForCurrentDeadline()
         }
     }
 
@@ -108,6 +109,9 @@ final class TimerViewModel: ObservableObject {
 
     func handleSceneBecameActive() {
         reconcileTick(at: Date())
+        if engine.status == .running {
+            scheduleNotificationForCurrentDeadline()
+        }
     }
 
     private func startTicker() {
