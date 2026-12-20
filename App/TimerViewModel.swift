@@ -7,19 +7,33 @@ final class TimerViewModel: ObservableObject {
     @Published private(set) var notificationPermissionDenied = false
 
     private var engine: EggTimerEngine
+    private let store: TimerStateStoring
     private let notifications: NotificationScheduling
     private let feedback: FeedbackProviding
     private var tickerTask: Task<Void, Never>?
 
     init(
-        engine: EggTimerEngine = EggTimerEngine(),
+        engine: EggTimerEngine? = nil,
+        store: TimerStateStoring = UserDefaultsTimerStore(),
         notifications: NotificationScheduling = LocalNotificationManager(),
         feedback: FeedbackProviding = FeedbackManager()
     ) {
-        self.engine = engine
+        self.store = store
         self.notifications = notifications
         self.feedback = feedback
-        self.snapshot = engine.snapshot(at: Date())
+
+        var initialEngine = engine ?? store.load() ?? EggTimerEngine()
+        let now = Date()
+        let launchEvent = initialEngine.tick(now: now)
+        self.engine = initialEngine
+        self.snapshot = initialEngine.snapshot(at: now)
+
+        if launchEvent != .none {
+            store.save(initialEngine)
+            notifications.cancelPending()
+        } else if initialEngine.status == .running {
+            startTicker()
+        }
     }
 
     deinit {
@@ -30,6 +44,7 @@ final class TimerViewModel: ObservableObject {
         guard engine.selectPreset(preset) else {
             return
         }
+        store.save(engine)
         feedback.playSelectionTap()
         refreshSnapshot()
     }
@@ -39,6 +54,7 @@ final class TimerViewModel: ObservableObject {
         guard engine.startCooking(now: now) else {
             return
         }
+        store.save(engine)
         feedback.playSelectionTap()
         refreshSnapshot(at: now)
         startTicker()
@@ -48,6 +64,7 @@ final class TimerViewModel: ObservableObject {
     func pause() {
         let now = Date()
         let paused = engine.pause(now: now)
+        store.save(engine)
         notifications.cancelPending()
         stopTicker()
         if paused {
@@ -61,6 +78,7 @@ final class TimerViewModel: ObservableObject {
         guard engine.resume(now: now) else {
             return
         }
+        store.save(engine)
         feedback.playSelectionTap()
         refreshSnapshot(at: now)
         startTicker()
@@ -72,6 +90,7 @@ final class TimerViewModel: ObservableObject {
         guard engine.startIceBath(now: now) else {
             return
         }
+        store.save(engine)
         feedback.playSelectionTap()
         refreshSnapshot(at: now)
         startTicker()
@@ -82,6 +101,7 @@ final class TimerViewModel: ObservableObject {
         notifications.cancelPending()
         stopTicker()
         engine.reset()
+        store.save(engine)
         feedback.playSelectionTap()
         refreshSnapshot()
     }
@@ -116,6 +136,7 @@ final class TimerViewModel: ObservableObject {
         case .none:
             break
         case .cookingCompleted, .iceBathCompleted:
+            store.save(engine)
             stopTicker()
             notifications.cancelPending()
             feedback.playPhaseComplete()

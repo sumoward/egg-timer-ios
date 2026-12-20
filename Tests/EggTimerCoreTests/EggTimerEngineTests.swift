@@ -144,4 +144,18 @@ final class EggTimerEngineTests: XCTestCase {
         XCTAssertFalse(engine.pause(now: baseTime.addingTimeInterval(361)))
         XCTAssertEqual(engine.status, .cookingComplete)
     }
+
+    func testCodableRoundTripPreservesRunningDeadlineAcrossRelaunch() throws {
+        var engine = EggTimerEngine(preset: .medium)
+        XCTAssertTrue(engine.startCooking(now: baseTime))
+
+        let data = try JSONEncoder().encode(engine)
+        var restored = try JSONDecoder().decode(EggTimerEngine.self, from: data)
+        XCTAssertEqual(restored, engine)
+
+        let afterDeadline = baseTime.addingTimeInterval(490)
+        XCTAssertEqual(restored.tick(now: afterDeadline), .cookingCompleted(preset: .medium))
+        XCTAssertEqual(restored.status, .cookingComplete)
+        XCTAssertTrue(restored.snapshot(at: afterDeadline).canStartIceBath)
+    }
 }

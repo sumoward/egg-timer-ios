@@ -1,6 +1,6 @@
 import Foundation
 
-public struct EggTimerEngine: Equatable, Sendable {
+public struct EggTimerEngine: Codable, Equatable, Sendable {
     public private(set) var preset: EggPreset
     public private(set) var phase: EggTimerPhase
     public private(set) var status: EggTimerStatus
