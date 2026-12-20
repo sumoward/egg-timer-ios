@@ -108,10 +108,15 @@ final class TimerViewModel: ObservableObject {
     }
 
     func handleSceneBecameActive() {
-        reconcileTick(at: Date())
+        reconcileTick(at: Date(), playCompletionFeedback: false)
         if engine.status == .running {
+            startTicker()
             scheduleNotificationForCurrentDeadline()
         }
+    }
+
+    func handleSceneDidLeaveActive() {
+        stopTicker()
     }
 
     private func startTicker() {
@@ -122,7 +127,7 @@ final class TimerViewModel: ObservableObject {
                 guard !Task.isCancelled else {
                     break
                 }
-                self?.reconcileTick(at: Date())
+                self?.reconcileTick(at: Date(), playCompletionFeedback: true)
             }
         }
     }
@@ -132,7 +137,7 @@ final class TimerViewModel: ObservableObject {
         tickerTask = nil
     }
 
-    private func reconcileTick(at now: Date) {
+    private func reconcileTick(at now: Date, playCompletionFeedback: Bool) {
         let event = engine.tick(now: now)
         refreshSnapshot(at: now)
 
@@ -143,7 +148,9 @@ final class TimerViewModel: ObservableObject {
             store.save(engine)
             stopTicker()
             notifications.cancelPending()
-            feedback.playPhaseComplete()
+            if playCompletionFeedback {
+                feedback.playPhaseComplete()
+            }
         }
     }
 
