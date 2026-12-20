@@ -1,11 +1,13 @@
-# egg, exactly. — iOS
+# Egg, exactly — iOS
 
-Native Swift and SwiftUI iOS variant of my *egg, exactly.* series.
-
-## Status
-
-Implemented with a pure-Swift `EggTimerCore` package, `XCTest` suite, SwiftUI iOS 17+ app target, XcodeGen project spec, and macOS GitHub Actions CI. Build from source in Xcode on macOS (not distributed on the App Store).
+A native SwiftUI timer for iOS 17+ with locally persisted deadlines, foreground feedback and permission-dependent background notifications.
 
 ## Pages
 
-- [AI Lessons Learned](AI-Lessons-Learned)
+- [Setup and Build](https://github.com/sumoward/egg-timer-ios/wiki/Setup-and-Build) — Install prerequisites and build or run from source.
+- [Topics and Structure](https://github.com/sumoward/egg-timer-ios/wiki/Topics-and-Structure) — Follow the timer through the main components.
+- [Usage](https://github.com/sumoward/egg-timer-ios/wiki/Usage) — Run the timer and start the ice bath.
+- [Testing](https://github.com/sumoward/egg-timer-ios/wiki/Testing) — See the checks and what was not verified.
+- [AI Lessons Learned](https://github.com/sumoward/egg-timer-ios/wiki/AI-Lessons-Learned) — Read what CI, review and platform constraints taught the agent.
+
+[Source repository](https://github.com/sumoward/egg-timer-ios)

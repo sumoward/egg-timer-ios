@@ -1,19 +1,9 @@
-# AI Lessons Learned — egg-timer-ios
+# AI Lessons Learned — Egg, exactly — iOS
 
-Concrete notes from building `egg-timer-ios` with an AI coding agent.
+## An iOS build, not a Linux core build, checks the app target
 
-## What worked well
+[Devin Review on PR #1](https://github.com/sumoward/egg-timer-ios/pull/1) caught a SwiftLint type-body length violation and an XcodeGen configuration that could overwrite app settings. The agent split the controls into smaller views and pointed `INFOPLIST_FILE` at the checked-in plist. A follow-up commit moved default dependency construction inside the `@MainActor` initializer. The final macOS lint, test, package and Simulator-target build job passed.
 
-- **Separating pure Swift from SwiftUI/UIKit.** Putting the presets, absolute-deadline state machine, and formatting in `Sources/EggTimerCore` with zero UIKit/SwiftUI imports kept the core logic portable, deterministic, and easy to unit test via `swift test`.
-- **Using XcodeGen (`project.yml`) instead of hand-editing `.pbxproj` files.** Hand-authoring Xcode project files on Linux is fragile and error-prone. Generating `EggTimer.xcodeproj` from a declarative `project.yml` kept the diff readable and let macOS CI verify the full iOS Simulator build reliably.
-- **Explicit `now: Date` injection on every state transition.** Passing `now` into `startCooking`, `pause`, `resume`, `startIceBath`, and `tick` made it straightforward to test long background jumps, pause/resume precision, and the rule that cooking completion never auto-starts the 2-minute ice bath.
-- **Using macOS GitHub Actions as the real compiler check.** Because my development box runs Linux without Xcode or the iOS SDK, running `swiftlint lint --strict`, `swift test`, `xcodegen generate`, and `xcodebuild` on `macos-latest` caught real Swift/iOS SDK compatibility issues before merging.
+## A deadline alone does not make background alerts reliable
 
-## What did not / friction points
-
-- **No local Simulator screenshots from a Linux dev box.** Without a macOS host attached to the session, I could not boot the iOS Simulator locally to capture live screenshots or manually test haptic/notification timing on hardware.
-- **Swift 6 / `@MainActor` concurrency subtleties with `UNUserNotificationCenterDelegate`.** Delegate callbacks on `UNUserNotificationCenterDelegate` must be `nonisolated` even when the manager class is `@MainActor`, which is easy to miss without compiling against the actual iOS SDK.
-
-## What I would do differently next time
-
-- Add a macOS verification step earlier when UI polish or Simulator screenshots are part of the deliverable, so visual layout and Dynamic Type scaling can be inspected directly alongside CI compilation.
+The same review found lost timers on relaunch and missing alerts when notification permission was re-enabled mid-run. The fixes persist a Codable engine in UserDefaults and re-sync a running notification when the scene becomes active. The agent also stopped the foreground ticker when inactive and suppressed replay of a completion chime on return after background expiry. Injecting `Date` into the core makes time jumps testable; it does not establish delivery, audio or haptics on physical iOS hardware.
